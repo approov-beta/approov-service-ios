@@ -122,13 +122,54 @@ A `nil` prefix means no prefix. The package sends the trace header only when the
 
 ## Bypass initialization
 
-Initialize with an empty string instead of the account ID to put the package in bypass mode. The package is then enabled but protects nothing: `isApproovServiceEnabled()` is `true` and `isApproovProtectionEnabled()` is `false`. Requests go out with no token, signature, secure strings or Approov connection validation, only iOS trust and your [challenge handler](#challenge-handler). The methods that call the SDK throw `ApproovServiceError.permanentError("<method>: Approov protection not enabled")`. A request made before any `initialize` goes out in the same way. The package does not fail or hold it.
+Initialize with an empty string instead of the Approov config string to put the package in bypass mode. The package is then enabled but protects nothing: `isApproovServiceEnabled()` is `true` and `isApproovProtectionEnabled()` is `false`. Requests go out with no token, signature, secure strings or Approov connection validation, only iOS trust and your [challenge handler](#challenge-handler). The methods that call the SDK throw `ApproovServiceError.permanentError("<method>: Approov protection not enabled")`. A request made before any `initialize` goes out in the same way. The package does not fail or hold it.
 
 ```swift
 try? ApproovService.initialize("")
 ```
 
-Use bypass mode while your app fetches the account ID, or as a guard, as in the README. A later `initialize` with the account ID turns Approov on, if the SDK accepts it. The package keeps the configuration set before then. When protection is on, the package ignores an `initialize` with an empty string. The SDK rejects a second initialization with a different account ID, as `ApproovServiceError.initializationError`, and the package state does not change.
+Use bypass mode while your app fetches the config string, or as a fallback after a [failed initialize](#handling-a-failed-initialize). A later `initialize` with the config string turns Approov on, if the SDK accepts it. The package keeps the configuration set before then. When protection is on, the package ignores an `initialize` with an empty string. The SDK rejects a second initialization with a different config string, as `ApproovServiceError.initializationError`, and the package state does not change.
+
+## Handling a failed initialize
+
+`initialize` throws `ApproovServiceError.initializationError` when the SDK rejects the config string, for example because the value did not reach the app complete and unaltered. The package state does not change, and your app decides what happens next. The README example logs the error and continues with Approov off.
+
+You can also initialize with `""` in the `catch` block to start [bypass mode](#bypass-initialization). This fallback is a choice:
+
+* Without it, the package stays off. It intercepts no session unless your app called [installInterception](REFERENCE.md#installinterception), and you have the error in your log.
+* With it, the package is enabled and intercepts the sessions that your app creates from then on, so a later `initialize` that succeeds protects them too.
+
+In both cases the app runs without Approov protection. Its requests carry no token and no signature, so your backend rejects them as any request without a valid token.
+
+This example adds the fallback, an identifier of your own for each app start, and a log line with the device ID:
+
+```swift
+import ApproovService
+import os
+
+func application(_ application: UIApplication,
+                 didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    let log = Logger(subsystem: "com.example.app", category: "approov")
+    // an identifier of your own for this launch, to tie app and backend logs together (not an Approov secret)
+    let sessionID = UUID().uuidString
+    do {
+        // your Approov config string, from your onboarding email or "approov sdk -getConfigString"
+        try ApproovService.initialize("<your-approov-config-string>")
+        if ApproovService.isApproovServiceEnabled() && ApproovService.isApproovProtectionEnabled() {
+            let deviceID = (try? ApproovService.getDeviceID()) ?? "unavailable"
+            log.info("Approov initialized, session=\(sessionID, privacy: .public) deviceID=\(deviceID, privacy: .public)")
+        }
+    } catch {
+        // the config string was rejected: run without Approov rather than not at all
+        log.error("Approov config string rejected, session=\(sessionID, privacy: .public), starting in bypass mode: \(error.localizedDescription, privacy: .public)")
+        try? ApproovService.initialize("")
+    }
+    // then configure, straight after initialize and before the app sends protected requests
+    return true
+}
+```
+
+Logging the device ID is optional. Approov identifies an installation only by its device ID, so log it next to your own session or user ID.
 
 ## Initialize, then configure
 
@@ -138,9 +179,37 @@ Call `initialize`, which is synchronous, and handle any error that it throws. Th
 
 Native code at startup (for example expo-updates), [third-party SDKs](#third-party-sdks) and JavaScript modules that fetch when imported can send requests before your configuration calls. Delay such requests to protected hosts until after them.
 
-Every caller of `initialize` in the process drives the same state, and a repeat call with the same account ID and comment returns at once. Configure the package in one place, natively, because the last write wins.
+Every caller of `initialize` in the process drives the same state, and a repeat call with the same config string and comment returns at once. Configure the package in one place, natively, because the last write wins.
 
-A one-line native bootstrap in a React Native app, or the Expo config plugin, calls only `initialize()`, which applies the options in your [approov.config](README.md#from-a-bundled-approovconfig). Your app makes any other configuration calls afterwards.
+A one-line native bootstrap in a React Native app, or the Expo config plugin, calls only `initialize()`, which applies the options in your [approov.config](#initializing-from-a-bundled-approovconfig). Your app makes any other configuration calls afterwards.
+
+## Initializing from a bundled approov.config
+
+A plain native app normally initializes in code, as the README shows. A bundled `approov.config` file is useful in two cases:
+
+* A framework or plugin initializes Approov for your app. For example, the Expo config plugin of the React Native package writes `approov.config` and initializes Approov natively from it, before JavaScript runs.
+* You want a different configuration for each target with no code, for example a `devKey` only in the file of a debug target.
+
+The file holds your config string, and optionally your configuration. Call `initialize()` without arguments:
+
+```json
+{
+  "config": "<your-approov-config-string>",
+  "comment": null,
+  "tokenHeader": {"name": "Authorization", "prefix": "Bearer "},
+  "exclusionURLRegexes": ["^https://static\\.example\\.com/"]
+}
+```
+
+```swift
+try ApproovService.initialize()
+```
+
+* Add the file to your app target (Target Membership). Give each target its own `approov.config` for a different file for each build variant.
+* If one target has several build configurations, copy the right file into the app with a Run Script build phase, for example `cp "${SRCROOT}/approov/${CONFIGURATION}/approov.config" "${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/"`. Do not include these files in Copy Bundle Resources.
+* `initialize()` throws `ApproovServiceError.initializationError` if the file is missing or unreadable, if it is not one valid JSON object, or if it has no `config`. `"config": ""` starts bypass mode. A 3.5.x file that holds only the config string still works.
+* The package applies the other keys once, in the `initialize()` call that first enables the package or turns on protection after bypass mode. Your configuration calls after `initialize()` still apply. [REFERENCE.md](REFERENCE.md#initialize-from-approovconfig) lists the keys.
+* Put `devKey` only in the file of a debug build, never in a release build.
 
 ### Persistent configuration
 
@@ -150,7 +219,7 @@ An over-the-air update of your app's JavaScript cannot change the bundled `appro
 try ApproovService.setPersistentConfiguration(#"{"exclusionURLRegexes": ["^https://cdn\\.example\\.com/"]}"#, source: updateID)
 ```
 
-The stored options apply from the next launch, and each key replaces the same key of the file. The package discards them when the bundled `approov.config` or the app version changes, so a new store release has none. See [setPersistentConfiguration](REFERENCE.md#setpersistentconfiguration).
+The stored options apply when the app next starts, and each key replaces the same key of the file. The package discards them when the bundled `approov.config` or the app version changes, so a new store release has none. See [setPersistentConfiguration](REFERENCE.md#setpersistentconfiguration).
 
 ## Token binding
 
@@ -321,7 +390,7 @@ Any other error that a hook throws, an `ApproovServiceError` from your own code 
 
 ## Diagnostics
 
-The package never logs a token, a secure string value, a device ID or the account ID. Its messages go to the unified log, with the `ApproovService:` prefix, at the level that you set with `setLoggingLevel(_:)` (default `.info`). Hosts and error descriptions are private, so a release log shows `<private>` in place of the host.
+The package never logs a token, a secure string value, a device ID or the config string. Its messages go to the unified log, with the `ApproovService:` prefix, at the level that you set with `setLoggingLevel(_:)` (default `.info`). Hosts and error descriptions are private, so a release log shows `<private>` in place of the host.
 
 Each configuration setter logs one `.debug` line, such as `setTokenHeader Authorization, Bearer `, whether the setting comes from your calls, `approov.config` or the persistent configuration.
 

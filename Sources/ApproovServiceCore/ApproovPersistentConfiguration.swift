@@ -94,7 +94,7 @@ package final class ApproovPersistentConfiguration: @unchecked Sendable {
 
     /**
      * Stores options to be applied over the bundled approov.config from the next launch. They are
-     * checked as strictly as the file, and more: the account ID, comment and development key are
+     * checked as strictly as the file, and more: the config string, comment and development key are
      * refused, and so is any known key with a bad value, while unknown keys are kept. Nothing is
      * applied in the running process. Storing the same options and source again writes nothing.
      *

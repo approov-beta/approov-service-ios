@@ -19,23 +19,23 @@ import Foundation
 
 // what an initialize call did, so the SDK binding can follow up only when protection was newly enabled
 package enum ApproovInitializeOutcome: Equatable, Sendable {
-    // the first empty account ID, which enables the service layer in bypass mode
+    // the first empty config string, which enables the service layer in bypass mode
     case bypassEntered
 
-    // an empty account ID while already in bypass mode, which changes nothing
+    // an empty config string while already in bypass mode, which changes nothing
     case bypassUnchanged
 
-    // an empty account ID while protection is enabled, which is ignored
+    // an empty config string while protection is enabled, which is ignored
     case emptyIgnored
 
-    // the SDK accepted a non-empty account ID and protection is now enabled
+    // the SDK accepted a non-empty config string and protection is now enabled
     case protectionEnabled
 
-    // the SDK accepted a non-empty account ID while protection was already enabled, which changes nothing
+    // the SDK accepted a non-empty config string while protection was already enabled, which changes nothing
     case protectionUnchanged
 }
 
-// forwards a non-empty account ID and comment to the SDK, throwing whatever the SDK reports as an error
+// forwards a non-empty config string and comment to the SDK, throwing whatever the SDK reports as an error
 package typealias ApproovSDKInitialize = (_ config: String, _ comment: String?) throws -> Void
 
 extension ApproovInterceptor {
@@ -46,7 +46,7 @@ extension ApproovInterceptor {
     /**
      * Determines whether an error is the Swift bridging of an Objective-C NO return with a nil
      * NSError, which is how the Approov SDK reports that it is already initialized with the same
-     * account ID and comment.
+     * config string and comment.
      *
      * @param error is the error from the SDK
      * @return true if the SDK is already initialized, false otherwise
@@ -58,11 +58,11 @@ extension ApproovInterceptor {
 
     /**
      * Initializes the service layer, separately from the SDK binding so it can be tested with a fake
-     * SDK. Every non-empty account ID is forwarded to the SDK with the comment, and the SDK decides;
-     * already initialized is a success. An empty account ID enters bypass mode, or is ignored once
+     * SDK. Every non-empty config string is forwarded to the SDK with the comment, and the SDK decides;
+     * already initialized is a success. An empty config string enters bypass mode, or is ignored once
      * protection is enabled. Only the enabled state changes, and configuration is never reset.
      *
-     * @param config is the Approov account ID, or an empty string for bypass mode
+     * @param config is the Approov config string, or an empty string for bypass mode
      * @param comment is an optional comment to be passed to the SDK
      * @param backend is the Approov backend to be activated
      * @param packageVersion is the name and version of the package, logged when protection is enabled, or nil
@@ -128,7 +128,7 @@ extension ApproovInterceptor {
     /**
      * Initializes the service layer on the initializer queue, which the caller must be running on.
      *
-     * @param config is the Approov account ID, or an empty string for bypass mode
+     * @param config is the Approov config string, or an empty string for bypass mode
      * @param comment is an optional comment to be passed to the SDK
      * @param backend is the Approov backend to be activated
      * @param packageVersion is the name and version of the package, logged when protection is enabled, or nil
@@ -289,7 +289,7 @@ extension ApproovInterceptor {
      * protection, reports the user property: the host framework identity if a host framework package
      * set one, and the layer's own otherwise.
      *
-     * @param config is the Approov account ID, or an empty string for bypass mode
+     * @param config is the Approov config string, or an empty string for bypass mode
      * @param comment is an optional comment to be passed to the SDK
      * @param backend is the Approov backend to be activated
      * @param defaultUserProperty is the layer's own user property, also logged when protection is enabled
@@ -316,7 +316,7 @@ extension ApproovInterceptor {
     /**
      * Initializes the service layer from the configuration file as initializeService(configFile:)
      * does and, when this call enabled Approov protection, reports the user property as the
-     * initialize with an explicit account ID does.
+     * initialize with an explicit config string does.
      *
      * @param configFile is the content of the configuration file
      * @param backend is the Approov backend to be activated

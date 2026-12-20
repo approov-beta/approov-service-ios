@@ -95,14 +95,14 @@ package struct ApproovPersistentOverride: Equatable, Sendable {
     package let diagnostics: [ApproovConfigDiagnostic]
 }
 
-// ApproovConfigFile is the content of the bundled approov.config file: the account ID and comment that the
+// ApproovConfigFile is the content of the bundled approov.config file: the config string and comment that the
 // file form of initialize passes to the SDK, and the options applied when that call first initializes the layer
 package struct ApproovConfigFile: Equatable, Sendable {
 
     // the name of the file, used in every message about it
     package static let fileName = "approov.config"
 
-    // the account ID, or an empty string for bypass mode
+    // the config string, or an empty string for bypass mode
     package let config: String
 
     // the comment passed to the SDK, or nil for none
@@ -114,7 +114,7 @@ package struct ApproovConfigFile: Equatable, Sendable {
     // the lines logged when the options are applied, for unknown keys and skipped values
     package let diagnostics: [ApproovConfigDiagnostic]
 
-    // true if the file is a 3.5.x configuration file holding only the account ID on its first line
+    // true if the file is a 3.5.x configuration file holding only the config string on its first line
     package let isLegacy: Bool
 
     // the SHA-256 of the bytes of the file as lowercase hex, which ties a persistent configuration to the file
@@ -173,7 +173,7 @@ package struct ApproovConfigFile: Equatable, Sendable {
 
     /**
      * Parses the content of a configuration file. Content whose first non-whitespace character is
-     * not "{" is a 3.5.x configuration file, whose first line is the account ID, unless it is a
+     * not "{" is a 3.5.x configuration file, whose first line is the config string, unless it is a
      * top-level JSON array or scalar, which is rejected. Otherwise it must be a single JSON object
      * without duplicate keys and with a string config. Unknown keys and known keys with a bad value
      * do not fail parsing: they are recorded as diagnostics and left out of the options.
@@ -222,7 +222,7 @@ package struct ApproovConfigFile: Equatable, Sendable {
             // not JSON, so a 3.5.x configuration file
         }
 
-        // a 3.5.x configuration file holds the account ID on its first non-blank line and no options
+        // a 3.5.x configuration file holds the config string on its first non-blank line and no options
         let rest = scalars[start...]
         let lineEnd = rest.firstIndex(where: { isLineBreak($0) }) ?? rest.endIndex
         var line = String.UnicodeScalarView(rest[start..<lineEnd])
@@ -231,7 +231,7 @@ package struct ApproovConfigFile: Equatable, Sendable {
         }
 
         // a 3.5.x configuration string never holds "{" or a quote, so such a line is broken JSON, for example behind
-        // an invisible character, and is never passed to the SDK as the account ID
+        // an invisible character, and is never passed to the SDK as the config string
         if line.contains(where: { ($0 == "{") || ($0 == "\"") }) {
             throw failure("not valid JSON")
         }
@@ -406,7 +406,7 @@ package struct ApproovConfigFile: Equatable, Sendable {
      * Gets the configuration file with a persistent configuration in place of its own options: each
      * key the persistent configuration holds replaces the whole value of the same key in the file, so
      * a token header or a list replaces the bundled value rather than adding to it, and a skipped value
-     * leaves the key unset. The account ID, comment and development key always come from the file. The
+     * leaves the key unset. The config string, comment and development key always come from the file. The
      * lines logged are those the merged options would give, in the order the file gives them.
      *
      * @param override is the persistent configuration, or nil for none
