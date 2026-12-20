@@ -27,7 +27,7 @@ let sdkPackage: Package.Dependency = localSDKPath.map { .package(path: $0) }
 
 // The version main is at. The SwiftPM version is the git tag, so this, the podspec s.version,
 // ApproovService.serviceVersion and the top CHANGELOG entry must all match; bump them together.
-let releaseTAG = "3.7.1-beta.1"
+let releaseTAG = "3.7.2-beta.1"
 
 let package = Package(
     name: "ApproovService",

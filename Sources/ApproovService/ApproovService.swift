@@ -32,7 +32,7 @@ import Approov
 public enum ApproovService {
 
     // name and version reported to the Approov platform as the user property
-    public static let serviceVersion = "approov-service-ios/3.7.1-beta.1"
+    public static let serviceVersion = "approov-service-ios/3.7.2-beta.1"
 
     // the SDK binding every initialize activates interception with
     private static let sdkBackend = ApproovSDKBackend()
@@ -58,17 +58,17 @@ public enum ApproovService {
     }
 
     /**
-     * Initializes the service layer with the Approov account ID, obtained using
+     * Initializes the service layer with the Approov config string, obtained using
      * `approov sdk -getConfigString` or in the original onboarding email, and activates
      * interception for every URLSession created afterwards. Call this as early as possible in
      * application(_:didFinishLaunchingWithOptions:), since sessions created before this call are
      * not covered unless installInterception was called before they were created. A repeat call
-     * with the same account ID and comment changes nothing. An empty account ID enables bypass
+     * with the same config string and comment changes nothing. An empty config string enables bypass
      * mode, where requests pass through without any Approov processing;
      * it is ignored once Approov protection is enabled. Note that configuration set before or after
      * this call is never reset.
      *
-     * @param config is the Approov account ID, or an empty string for bypass mode
+     * @param config is the Approov config string, or an empty string for bypass mode
      * @param comment is an optional comment to be passed to the SDK
      * @throws ApproovServiceError if there was a problem
      */
@@ -83,7 +83,7 @@ public enum ApproovService {
 
     /**
      * Initializes the service layer from the approov.config file in the app's main bundle, with its
-     * config and comment, as initialize(_:comment:) does with an explicit account ID. If this call
+     * config and comment, as initialize(_:comment:) does with an explicit config string. If this call
      * is the first to initialize the service layer, bypass mode included, the other options in the
      * file are then applied, once per process, through the same setters your app can call. A call
      * that finds the layer already initialized applies nothing, and nothing is ever reset. Add the

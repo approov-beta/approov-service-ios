@@ -8,7 +8,7 @@ Pod::Spec.new do |s|
   s.name         = "approov-service-ios"
   # The version main is at. Must match the top CHANGELOG entry, Package.swift releaseTAG (the
   # SwiftPM version is the git tag) and ApproovService.serviceVersion. Bump all of them together.
-  s.version      = "3.7.1-beta.1"
+  s.version      = "3.7.2-beta.1"
   s.summary      = "BETA: Drop-in Approov service layer that protects all URLSession-based networking"
   s.description  = <<-DESC
     One initialize call adds Approov token injection, Approov-managed pinning, secure strings

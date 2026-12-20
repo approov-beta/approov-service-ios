@@ -51,13 +51,13 @@ static func initialize(_ config: String, comment: String? = nil) throws
 
 Initializes the Approov SDK and installs interception.
 
-`config` is your Approov account ID. It is the string from your onboarding email. The CLI also gives it with `approov sdk -getConfigString`. The CLI and the SDK call it the SDK config string. It identifies your account to the SDK. It is not a secret, and it is the same for every app in the account. See [where to find it](https://approov.io/docs/latest/approov-usage-documentation/#getting-the-initial-sdk-configuration).
+`config` is your Approov config string, from your onboarding email or `approov sdk -getConfigString`. It identifies your account to the SDK. It is not a secret, and it is the same for every app in the account. See [where to find it](https://approov.io/docs/latest/approov-usage-documentation/#getting-the-initial-sdk-configuration).
 
-The package passes every non-empty account ID to the SDK, with `comment` exactly as you passed it, and the SDK decides. The package does not store or compare the account ID.
+The package passes every non-empty config string to the SDK, with `comment` exactly as you passed it, and the SDK decides. The package does not store or compare the config string.
 
 * The first initialization succeeds.
-* For a call with the same account ID and comment, the SDK reports that it is already initialized, and `initialize` returns at once. So every place in the process that uses Approov may call it.
-* For any other call that the SDK rejects, `initialize` throws `ApproovServiceError.initializationError`. That includes a different account ID or comment, and an account ID that did not reach the app intact. The error carries the SDK's message unchanged, and the SDK's own `NSError` as `underlyingError`. The package state does not change.
+* For a call with the same config string and comment, the SDK reports that it is already initialized, and `initialize` returns at once. So every place in the process that uses Approov may call it.
+* For any other call that the SDK rejects, `initialize` throws `ApproovServiceError.initializationError`. That includes a different config string or comment, and a config string that did not reach the app intact. The error carries the SDK's message unchanged, and the SDK's own `NSError` as `underlyingError`. The package state does not change.
 
 `initialize` never resets your configuration. These settings keep the values set before or after it, by any caller:
 
@@ -78,7 +78,7 @@ An empty `config` starts bypass mode:
 * The package does not call the SDK.
 * Requests go out with no Approov token, message signing, secure strings or Approov connection validation.
 
-The package passes a later `initialize` with the account ID to the SDK. If the SDK accepts it, protection starts. After protection is on, the package ignores an empty string and does not pass it to the SDK. See [bypass initialization](ADVANCED.md#bypass-initialization).
+The package passes a later `initialize` with the config string to the SDK. If the SDK accepts it, protection starts. After protection is on, the package ignores an empty string and does not pass it to the SDK. See [bypass initialization](ADVANCED.md#bypass-initialization).
 
 ### initialize (from approov.config)
 
@@ -240,7 +240,7 @@ Returns whether the package is installed and processing requests. It is `true` a
 static func isApproovProtectionEnabled() -> Bool
 ```
 
-Returns whether Approov protection is active. It is `true` once the SDK is initialized with the account ID. It is `false` before `initialize` and in bypass mode.
+Returns whether Approov protection is active. It is `true` once the SDK is initialized with the config string. It is `false` before `initialize` and in bypass mode.
 
 ### installInterception
 
